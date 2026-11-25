@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" class="scroll-smooth">
+<head>
+  <!-- 1. Balise Viewport optimisée Mobile & Desktop -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>Sawt (صوت) — Élections législatives au Maroc : résultats, cartes et simulateur</title>
+  <meta name="description" content="Sawt : résultats des législatives marocaines (2011-2026), carte des régions, simulateur de sièges et assistant civique. Application non partisane, utilisable hors ligne.">
+  <meta property="og:title" content="Sawt (صوت) — Plateforme civique électorale">
+  <meta property="og:description" content="Comprendre les élections au Maroc : données, cartes, simulateur et assistant. Non partisan.">
+  <meta property="og:image" content="assets/icons/icon-512.png">
+  <meta property="og:type" content="website">
+  
+  <!-- 2. PWA Manifest & Meta Mobile -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sawt">
+  
+  <!-- 3. Logo SVG & Favicon -->
+  <link rel="icon" href="assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+
+  <!-- Tailwind CSS CDN with offline fallback styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Google Fonts: Cairo (Arabe), Noto Sans Tifinagh (Tamazight) & Plus Jakarta Sans (Français/Latin) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Newsreader:opsz,wght@6..72,500;6..72,650;6..72,700&family=Noto+Sans+Tifinagh:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    [dir="rtl"] {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+    [lang="tz"] {
+      font-family: 'Noto Sans Tifinagh', 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .region-poly {
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .region-poly:hover {
+      filter: brightness(1.15) drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+      stroke: #ffffff !important;
+      stroke-width: 2px !important;
+    }
+    .region-active {
+      filter: brightness(1.25);
+      stroke: #f59e0b !important;
+      stroke-width: 3px !important;
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+  <meta name="theme-color" content="#0B1220">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+  <!-- ==================== HEADER RESPONSIVE AVEC MENU BURGER ==================== -->
+  <header class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        
+        <!-- Logo SVG & Brand Title -->
+        <div class="flex items-center space-x-3 rtl:space-x-reverse cursor-pointer" onclick="switchTab('dashboard')">
+          <img src="assets/icons/logo-sawt.png" alt="Logo Sawt" width="44" height="44" class="w-11 h-11 rounded-xl drop-shadow-md hover:scale-105 transition-transform" />
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-xl sm:text-2xl tracking-tight text-white" id="brand-title">Sawt</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">صوت</span>
+              <span class="hidden lg:inline text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">2011 - 2026</span>
+            </div>
+            <p class="text-xs text-slate-400 hidden sm:block font-medium" id="brand-sub" data-i18n="brand_sub">Informer la citoyenneté par la science des données</p>
+          </div>
+        </div>
+
+        <!-- Desktop Controls: Year Switcher & Language -->
+        <div class="hidden md:flex items-center space-x-3 rtl:space-x-reverse">
+          <!-- Year Selector -->
+          <div class="bg-slate-800/90 backdrop-blur-sm p-1 rounded-xl flex items-center border border-slate-700 shadow-inner">
+            <button onclick="setYear(2011)" class="year-btn px-3 py-1 text-xs font-bold rounded-lg transition" data-year="2011">2011</button>
+            <button onclick="setYear(2016)" class="year-btn px-3 py-1 text-xs font-bold rounded-lg transition" data-year="2016">2016</button>
+            <button onclick="setYear(2021)" class="year-btn px-3 py-1 text-xs font-bold rounded-lg transition" data-year="2021">2021</button>
+            <button onclick="setYear(2026)" class="year-btn px-3 py-1 text-xs font-bold rounded-lg transition" data-year="2026">2026</button>
+          </div>
+
+          <!-- Language Selector -->
+          <div class="flex bg-slate-800/90 rounded-xl p-1 border border-slate-700 text-xs font-bold shadow-inner">
+            <button onclick="setLang('fr')" id="lang-fr" class="px-2.5 py-1 rounded-lg transition">FR</button>
+            <button onclick="setLang('ar')" id="lang-ar" class="px-2.5 py-1 rounded-lg transition">العربية</button>
+            <button onclick="setLang('tz')" id="lang-tz" class="px-2.5 py-1 rounded-lg transition">ⵜⴰⵎⴰⵣⵉⵖⵜ</button>
+          </div>
+
+          <!-- PWA Install Button (Desktop) -->
+          <button id="pwa-install-btn" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-sm items-center gap-1.5" onclick="triggerPWAInstall()">
+            <span></span> <span data-i18n="pwa_install">Installer l'App</span>
+          </button>
+        </div>
+
+        <!-- Mobile Controls: Year Quick Badge & Hamburger Button -->
+        <div class="flex md:hidden items-center space-x-2 rtl:space-x-reverse">
+          <!-- Active Year Pill for Mobile -->
+          <span id="mobile-year-pill" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 text-emerald-300 font-black text-xs border border-emerald-500/40">2021</span>
+          
+          <!-- Hamburger Menu Toggle Button -->
+          <button id="burger-btn" onclick="toggleMobileMenu()" class="p-2.5 rounded-xl bg-slate-800 text-slate-200 hover:text-white border border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" aria-label="Menu principal">
+            <svg id="burger-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+            <svg id="close-icon" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex space-x-1 lg:space-x-2 rtl:space-x-reverse overflow-x-auto pb-2.5 pt-1 border-t border-slate-800/80 text-xs sm:text-sm font-semibold no-scrollbar">
+        <button onclick="switchTab('dashboard')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="dashboard">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> <span data-i18n="tab_dashboard">Tableau de bord</span>
+        </button>
+        <button onclick="switchTab('map')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="map">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg> <span data-i18n="tab_map">Carte des Régions</span>
+        </button>
+        <button onclick="switchTab('evolution')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="evolution">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> <span data-i18n="tab_evolution">Évolution (2011→2026)</span>
+        </button>
+<button onclick="switchTab('projection')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="projection">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span data-i18n="tab_projection">Projection</span>
+        </button>
+        <button onclick="switchTab('pedagogy')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="pedagogy">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> <span data-i18n="tab_pedagogy">Comprendre le scrutin</span>
+        </button>
+        <button onclick="switchTab('simulator')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="simulator">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg> <span data-i18n="tab_simulator">Simulateur de sièges</span>
+        </button>
+        <button onclick="switchTab('region')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="region">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> <span data-i18n="tab_region">Ma Région</span>
+        </button>
+        <button onclick="switchTab('quiz')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="quiz">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg> <span data-i18n="tab_quiz">Quiz Civique</span>
+        </button>
+        <button onclick="switchTab('citizen')" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition whitespace-nowrap" data-tab="citizen">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2 3 7h18z"/></svg> <span data-i18n="tab_citizen">Espace Citoyen</span>
+        </button>
+      </nav>
+
+    </div>
+
+    <!-- Mobile Slide-down Drawer / Menu Burger -->
+    <div id="mobile-menu" class="hidden md:hidden bg-slate-900/98 backdrop-blur-xl border-t border-slate-800 px-4 pt-3 pb-6 space-y-4 shadow-2xl transition-all duration-300">
+      
+      <!-- Mobile Year Switcher -->
+      <div>
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5" data-i18n="select_year">Sélectionner le scrutin :</label>
+        <div class="grid grid-cols-4 gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button onclick="setYear(2011); toggleMobileMenu();" class="year-btn py-2 text-xs font-bold rounded-lg text-center" data-year="2011">2011</button>
+          <button onclick="setYear(2016); toggleMobileMenu();" class="year-btn py-2 text-xs font-bold rounded-lg text-center" data-year="2016">2016</button>
+          <button onclick="setYear(2021); toggleMobileMenu();" class="year-btn py-2 text-xs font-bold rounded-lg text-center" data-year="2021">2021</button>
+          <button onclick="setYear(2026); toggleMobileMenu();" class="year-btn py-2 text-xs font-bold rounded-lg text-center" data-year="2026">2026</button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Links -->
+      <div class="space-y-1 pt-1 border-t border-slate-800">
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5" data-i18n="navigation">Navigation :</label>
+        <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="dashboard">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> <span data-i18n="tab_dashboard">Tableau de bord</span>
+        </button>
+        <button onclick="switchTab('map'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="map">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg> <span data-i18n="tab_map">Carte des Régions</span>
+        </button>
+        <button onclick="switchTab('evolution'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="evolution">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> <span data-i18n="tab_evolution">Évolution (2011→2026)</span>
+        </button>
+<button onclick="switchTab('projection'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="projection">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> <span data-i18n="tab_projection">Projection</span>
+        </button>
+        <button onclick="switchTab('pedagogy'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="pedagogy">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> <span data-i18n="tab_pedagogy">Comprendre le scrutin</span>
+        </button>
+        <button onclick="switchTab('simulator'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="simulator">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg> <span data-i18n="tab_simulator">Simulateur de sièges</span>
+        </button>
+        <button onclick="switchTab('region'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="region">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> <span data-i18n="tab_region">Ma Région</span>
+        </button>
+        <button onclick="switchTab('quiz'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="quiz">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg> <span data-i18n="tab_quiz">Quiz Civique</span>
+        </button>
+        <button onclick="switchTab('citizen'); toggleMobileMenu();" class="nav-tab w-full py-2.5 px-3 rounded-xl flex items-center gap-3 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition" data-tab="citizen">
+          <svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2 3 7h18z"/></svg> <span data-i18n="tab_citizen">Espace Citoyen</span>
+        </button>
+      </div>
+
+      <!-- Mobile Language Switcher -->
+      <div class="pt-2 border-t border-slate-800">
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5" data-i18n="select_lang">Langue / اللغة :</label>
+        <div class="grid grid-cols-3 gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold">
+          <button onclick="setLang('fr'); toggleMobileMenu();" id="mobile-lang-fr" class="mobile-lang-btn py-2 rounded-lg text-center transition text-slate-300 hover:text-white">Français</button>
+          <button onclick="setLang('ar'); toggleMobileMenu();" id="mobile-lang-ar" class="mobile-lang-btn py-2 rounded-lg text-center transition text-slate-300 hover:text-white">العربية</button>
+          <button onclick="setLang('tz'); toggleMobileMenu();" id="mobile-lang-tz" class="mobile-lang-btn py-2 rounded-lg text-center transition text-slate-300 hover:text-white">ⵜⴰⵎⴰⵣⵉⵖⵜ</button>
+        </div>
+      </div>
+
+      <!-- PWA Install Button (Mobile) -->
+      <button id="pwa-install-mobile-btn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-extrabold shadow-md hidden items-center justify-center gap-2" onclick="triggerPWAInstall()">
+        <span></span> <span data-i18n="pwa_install">Installer Sawt sur votre mobile (PWA)</span>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+    <div id="year-note" class="sawt-note hidden" role="note" data-i18n="note_2026"></div>
+
+    <!-- SUB-BANNER : NEUTRALITY & SOURCE STATEMENT -->
+    <div class="sawt-banner mb-6 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 sm:gap-4">
+        <div class="sawt-icon" style="width:44px;height:44px;border-radius:14px;background:#0C6B45;color:#fff">
+          <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3l7 3v6c0 4.5-3 7.2-7 8.5C8 19.2 5 16.5 5 12V6z"/><path stroke-linecap="round" stroke-width="1.8" d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-800">Sawt · صوت</p>
+          <h2 class="text-base sm:text-lg text-slate-900" data-i18n="neutral_banner_title">Mission de la plateforme : Informer et éclairer, sans orienter</h2>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed max-w-2xl" data-i18n="neutral_banner_desc">Outil civique et pédagogique non partisan. Résultats nationaux officiels (395 sièges) ; détail par région : listes locales (305 sièges).</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-white text-emerald-900 border border-emerald-200 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-2 rtl:ml-2"></span>
+        <span data-i18n="offline_badge">Données 100% Embarquées</span>
+      </span>
+    </div>
+
+    <!-- ==================== TAB 1 : DASHBOARD (GRILLE grid-cols-1 md:grid-cols-2 lg:grid-cols-3) ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      
+      <!-- Current Year Banner -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+            <span data-i18n="dash_overview_title">Vue d'ensemble du scrutin</span>
+            <span id="dash-year-pill" class="px-3 py-0.5 rounded-full text-sm bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">2021</span>
+          </h1>
+          <p class="text-xs text-slate-500 mt-1" id="dash-system-rule"><span data-i18n="ui_1">Quotient électoral calculé sur les inscrits (et non les votants) + Suppression du seuil électoral</span></p>
+        </div>
+        <div class="text-xs text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm font-medium">
+          <span data-i18n="stat_scope">Périmètre : 395 sièges (national) · détail régional : 305 sièges locaux · 12 Régions</span>
+        </div>
+      </div>
+
+      <!-- KPI Cards Responsive Grid: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        
+        <!-- KPI 1 : Participation -->
+        <div class="sawt-kpi bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between text-slate-500 mb-3">
+            <span class="sawt-kicker" data-i18n="kpi_participation">Participation</span>
+            <span class="sawt-icon" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-7"/></svg></span>
+          </div>
+          <div class="text-3xl font-black text-slate-900" id="kpi-turnout">54.0 %</div>
+          <p class="text-xs text-emerald-600 font-semibold mt-1.5 flex items-center gap-1" id="kpi-turnout-sub">
+            <span>↑ +8.9 pts</span> <span class="text-slate-400 font-normal" data-i18n="vs_previous">vs scrutin préc.</span>
+          </p>
+        </div>
+
+        <!-- KPI 2 : Parti en tête (Sièges) -->
+        <div class="sawt-kpi bg-white p-5 sm:p-6 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between text-slate-500 mb-3">
+            <span class="sawt-kicker" data-i18n="kpi_lead_seats">En tête (Sièges)</span>
+            <span class="sawt-icon" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3"/></svg></span>
+          </div>
+          <div class="text-2xl font-black text-slate-900 flex items-center gap-2" id="kpi-winner">
+            <span id="kpi-winner-badge" class="px-2.5 py-1 rounded-lg text-white text-base">RNI</span>
+            <span class="text-lg text-slate-700 font-extrabold" id="kpi-winner-seats">86 sièges</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5 font-medium" id="kpi-winner-sub">24.6 % des 395 sièges</p>
+        </div>
+
+        <!-- KPI 3 : Fragmentation (NEP) & Volatilité combinés pour la grille 3 cols -->
+        <div class="sawt-kpi bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-slate-500 mb-3">
+            <span class="sawt-kicker" title="Nombre effectif de partis (Laakso-Taagepera)"><span data-i18n="ui_2">Fragmentation & Volatilité</span></span>
+            <span class="sawt-icon" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="8" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="16" r="2"/><path d="M8 9l2 5M14 8l-2 6"/></svg></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-2xl font-black text-slate-900" id="kpi-nep">6.69</div>
+              <p class="text-[11px] text-slate-400 font-semibold" data-i18n="nep_desc">Partis effectifs (NEP)</p>
+            </div>
+            <div class="h-8 w-px bg-slate-200"></div>
+            <div>
+              <div class="text-2xl font-black text-amber-600" id="kpi-volatility">0.16</div>
+              <p class="text-[11px] text-slate-400 font-semibold" id="kpi-volatility-sub"><span data-i18n="ui_3">Volatilité Pedersen</span></p>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-2 font-medium"><span data-i18n="ui_4">Paysage multipartite équilibré</span></p>
+        </div>
+
+      </div>
+
+      <!-- Content Grid: Seats breakdown + Highlight (grid-cols-1 md:grid-cols-2 lg:grid-cols-3) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- Left 2 cols (lg:col-span-2) : National seats breakdown -->
+        <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900" data-i18n="seats_dist_title">Répartition nationale des 395 sièges</h2>
+              <p class="text-xs text-slate-500" data-i18n="seats_dist_sub">Principales formations politiques représentées à la Chambre</p>
+            </div>
+            <div class="flex items-center gap-3 self-start sm:self-auto">
+              <button onclick="switchTab('evolution')" class="text-xs text-emerald-800 hover:text-emerald-950 font-bold">
+                <span data-i18n="view_full_history">Voir l'historique</span>
+              </button>
+              <button onclick="switchTab('projection')" class="text-xs font-bold text-amber-800 hover:text-amber-950">
+                <span data-i18n="tab_projection">Projection</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="dash-party-bars" class="space-y-3">
+            <!-- Dynamically injected party progress bars -->
+          </div>
+        </div>
+
+        <!-- Right 1 col (lg:col-span-1) : Key Electoral Takeaway & Highlight -->
+        <div class="sawt-ink text-white p-6 rounded-2xl flex flex-col justify-between">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-4" style="background:rgba(196,161,90,.16);color:#F3E6C4;border:1px solid rgba(196,161,90,.4)">
+              <span data-i18n="takeaway_badge">Analyse clé</span>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2" id="dash-highlight-title">L'impact de la réforme électorale</h3>
+            <p class="text-xs text-slate-300 leading-relaxed font-normal" id="dash-highlight-text">
+              En 2021, le calcul du quotient électoral sur les inscrits (et non sur les votants) a mécaniquement interdit à un même parti d'obtenir deux sièges dans une même province. 99% des provinces affichent une égalité parfaite en tête de sièges (1 siège chacun).
+            </p>
+          </div>
+
+          
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2 : MAP INTERACTIVE ==================== -->
+    <section id="tab-map" class="tab-content hidden space-y-6">
+      
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="map_title">Carte Interactive des 12 Régions du Maroc</h1>
+          <p class="text-xs text-slate-500 mt-0.5" data-i18n="map_sub">Survolez ou cliquez sur une région pour inspecter les résultats, le parti vainqueur et la participation.</p>
+        </div>
+        
+        <!-- Map View Mode: Winner vs Participation -->
+        <div class="flex items-center gap-2 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold self-start md:self-auto shadow-sm">
+          <span class="text-slate-400 px-2" data-i18n="map_color_by">Colorer par :</span>
+          <button onclick="setMapMode('winner')" id="map-mode-winner" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white transition"><span data-i18n="ui_5">Parti en tête</span></button>
+          <button onclick="setMapMode('turnout')" id="map-mode-turnout" class="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition"><span data-i18n="ui_6">Participation (%)</span></button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left: Interactive SVG Map (lg:col-span-7) -->
+        <div class="lg:col-span-7 bg-white p-3 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center justify-center relative min-h-[460px] sm:min-h-[550px]">
+          
+          <div id="map-container" class="w-full flex items-center justify-center overflow-hidden">
+            <!-- SVG Map injected dynamically -->
+          </div>
+
+          <!-- Map Legend Overlay -->
+          <div class="mt-4 w-full bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-slate-700" id="map-legend-title"><span data-i18n="ui_7">Parti vainqueur régional (sièges) :</span></div>
+            <div id="map-legend-items" class="flex flex-wrap items-center gap-2">
+              <!-- Dynamically populated legend pills -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: Region Details Panel (lg:col-span-5) -->
+        <div class="lg:col-span-5 space-y-4">
+          
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
+            
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider" id="panel-region-chef">Chef-lieu : Rabat</span>
+                <h2 class="text-lg sm:text-xl font-black text-slate-900" id="panel-region-name">Rabat - Salé - Kénitra</h2>
+                <div class="text-xs text-slate-400 font-bold" id="panel-region-ar">الرباط - سلا - القنيطرة</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700" id="panel-region-year">2021</span>
+            </div>
+
+            <!-- Participation stat for this region -->
+            <div class="grid grid-cols-2 gap-3 my-4">
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div class="text-[11px] text-slate-500 font-medium" data-i18n="reg_turnout">Participation régionale</div>
+                <div class="text-xl font-black text-slate-900 mt-0.5" id="panel-region-turnout">48.2 %</div>
+                <div class="text-xs font-bold text-emerald-600 mt-0.5" id="panel-region-evol">+0.6 pts (2011→2021)</div>
+              </div>
+
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div class="text-[11px] text-slate-500 font-medium" data-i18n="reg_leader">Parti en tête (sièges)</div>
+                <div class="text-lg font-black text-slate-900 mt-0.5 flex items-center gap-1.5" id="panel-region-lead">
+                  <span id="panel-lead-badge" class="px-2 py-0.5 rounded text-white text-xs font-bold">RNI</span>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5 font-medium" id="panel-region-lead-desc"><span data-i18n="ui_8">Leader régional</span></div>
+              </div>
+            </div>
+
+            <!-- Regional seats breakdown -->
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="reg_seats_title">Attribution des sièges dans la région :</h3>
+              <div id="panel-region-seats" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <!-- Dynamically generated seats bars -->
+              </div>
+            </div>
+
+            <!-- Machine Learning Cluster Profile -->
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <div class="text-xs font-bold text-slate-500 mb-1 flex items-center justify-between">
+                <span data-i18n="cluster_title">Typologie K-Means (Section 7.2) :</span>
+                <span id="panel-cluster-badge" class="px-2 py-0.5 rounded text-xs font-semibold text-white bg-blue-600">Groupe 3</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed font-normal" id="panel-cluster-desc">
+                Pôles urbains à forte compétition multipartite.
+              </p>
+            </div>
+
+            <!-- Button: Open full region profile -->
+            <div class="mt-5 pt-3 border-t border-slate-100">
+              <button onclick="zoomToRegionTab()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+                <span data-i18n="btn_full_region">Consulter la fiche détaillée de la région</span> →
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3 : ÉVOLUTION TEMPORELLE ==================== -->
+    <section id="tab-evolution" class="tab-content hidden space-y-6">
+      
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="evo_title">Trajectoire & Évolution Électorale (2011 → 2026)</h1>
+        <p class="text-xs text-slate-500 mt-0.5" data-i18n="evo_sub">Comparaison longitudinale des voix exprimées (2011-2021) et des sièges remportés (2016-2026).</p>
+      </div>
+
+      <!-- Charts Responsive Grid: grid-cols-1 md:grid-cols-2 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Chart 1: Evolution of Seats -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900" data-i18n="chart_seats_title">Évolution des Sièges Locaux (2016 → 2026)</h2>
+              <p class="text-xs text-slate-500 font-medium"><span data-i18n="ui_9">Nombre de sièges obtenus sur les 395 en compétition</span></p>
+            </div>
+            <span class="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-lg border border-blue-200"><span data-i18n="ui_10">Source : CSV</span></span>
+          </div>
+          <div class="h-64 sm:h-72">
+            <canvas id="chartSeats"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Evolution of Votes -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900" data-i18n="chart_votes_title">Part des Voix Exprimées (2011 → 2021)</h2>
+              <p class="text-xs text-slate-500 font-medium"><span data-i18n="ui_12">Pourcentage des suffrages exprimés au niveau national</span></p>
+            </div>
+            <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-lg border border-emerald-200"><span data-i18n="ui_11">Source : Excel</span></span>
+          </div>
+          <div class="h-64 sm:h-72">
+            <canvas id="chartVotes"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Historical Turnout Matrix Table -->
+      <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900" data-i18n="turnout_matrix_title">Participation par Région : La Fracture Géographique (2011 → 2021)</h2>
+          <p class="text-xs text-slate-500 font-medium" data-i18n="turnout_matrix_sub">Taux de participation moyen dans chaque région et évolution en points</p>
+        </div>
+
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-xs text-left rtl:text-right min-w-[550px]">
+            <thead class="text-slate-400 uppercase bg-slate-50 border-b border-slate-200 font-bold">
+              <tr>
+                <th class="py-3 px-4" data-i18n="th_region">Région</th>
+                <th class="py-3 px-4 text-center">2011</th>
+                <th class="py-3 px-4 text-center">2016</th>
+                <th class="py-3 px-4 text-center">2021</th>
+                <th class="py-3 px-4 text-center" data-i18n="th_evolution">Évolution 2011→2021</th>
+                <th class="py-3 px-4" data-i18n="th_characteristic">Tendance constatée</th>
+              </tr>
+            </thead>
+            <tbody id="turnout-table-body" class="divide-y divide-slate-100">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 4 : COMPRENDRE LE SCRUTIN (GRILLE grid-cols-1 md:grid-cols-2 lg:grid-cols-3) ==================== -->
+    <section id="tab-pedagogy" class="tab-content hidden space-y-6">
+      
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="pedagogy_title">Comprendre le Système Électoral Marocain</h1>
+        <p class="text-xs text-slate-500 mt-0.5" data-i18n="pedagogy_sub">Pédagogie mathématique, mécanismes institutionnels et indicateurs de science politique issus de l'analyse de données.</p>
+      </div>
+
+      <!-- Feature 1: The 2021 Reform Mechanics -->
+      <div class="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-emerald-500/10 border-2 border-amber-300 rounded-3xl p-5 sm:p-8 shadow-sm">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="sawt-icon shrink-0" style="width:46px;height:46px;border-radius:14px;background:#C4A15A;color:#1C1406"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19h16M6 16V9M10 16V5M14 16v-4M18 16V8"/></svg></span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-slate-900" data-i18n="reform_title">La Réforme Majeure du Quotient Électoral de 2021</h2>
+            <p class="text-xs text-amber-900 font-bold" data-i18n="reform_sub">Pourquoi l'apparence des résultats a radicalement changé entre 2016 et 2021</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mt-6">
+          <!-- Before 2021 -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider"><span data-i18n="ped_1">Avant 2021 (Règle classique)</span></span>
+              <span class="px-2 py-0.5 text-xs bg-slate-100 text-slate-700 font-bold rounded"><span data-i18n="ped_2">Voix Exprimées</span></span>
+            </div>
+            <div class="p-3 bg-slate-50 rounded-xl font-mono text-xs text-slate-800 mb-3 border border-slate-100 font-semibold">
+              <span data-i18n="ped_3">Quotient = Voix Exprimées ÷ Nombre de Sièges</span><br>
+              <span class="text-slate-500 font-normal"><span data-i18n="ped_4">+ Seuil d'élimination de 3%</span></span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed font-normal">
+              <span data-i18n="ped_5">Dans ce système classique, un parti très populaire (comme le PJD en 2016 avec 27.2% des voix) pouvait aisément franchir le quotient et remporter</span> <strong><span data-i18n="ped_6">2 voire 3 sièges</span></strong> <span data-i18n="ped_7">dans une même circonscription.</span>
+            </p>
+          </div>
+
+          <!-- Since 2021 -->
+          <div class="bg-white p-5 rounded-2xl border-2 border-emerald-500 shadow-sm relative overflow-hidden">
+            <div class="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] uppercase font-bold px-3 py-0.5 rounded-bl-lg">
+              <span data-i18n="ped_8">Système Actuel</span>
+            </div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider"><span data-i18n="ped_9">Depuis 2021 (Réforme Inscrits)</span></span>
+              <span class="px-2 py-0.5 text-xs bg-emerald-100 text-emerald-800 font-bold rounded"><span data-i18n="ped_10">Sur les Inscrits</span></span>
+            </div>
+            <div class="p-3 bg-emerald-50 rounded-xl font-mono text-xs text-emerald-900 mb-3 border border-emerald-200 font-semibold">
+              <span data-i18n="ped_11">Quotient = Inscrits sur les Listes ÷ Nombre de Sièges</span><br>
+              <span class="text-emerald-700 font-bold"><span data-i18n="ped_12">Suppression du seuil électoral</span></span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed font-normal">
+              <span data-i18n="ped_13">Le quotient est calculé sur le</span> <strong><span data-i18n="ped_14">total des électeurs inscrits</span></strong> <span data-i18n="ped_15">(votants + abstentionnistes). Avec ~50% de participation, le quotient est</span> <strong><span data-i18n="ped_16">2 fois plus élevé</span></strong> <span data-i18n="ped_17">que le nombre réel de votants. Résultat :</span> <strong><span data-i18n="ped_18">aucun parti n'atteint le quotient</span></strong> <span data-i18n="ped_19">! Tous les sièges sont distribués au plus fort reste (1 siège par parti maximum).</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-5 bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-amber-200 text-xs text-slate-700 flex items-start gap-2.5">
+          <span class="sawt-icon shrink-0" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg></span>
+          <div class="leading-relaxed font-medium">
+            <strong><span data-i18n="ped_20">Conséquence mathématique démontrée sur les données 2021 :</span></strong> 
+            <span data-i18n="ped_21">Dans le fichier de données 2021, la colonne</span> <code>lead_party</code> <span data-i18n="ped_22">affiche</span> <strong><span data-i18n="ped_23">« Égalité » dans 99% des provinces</span></strong> <span data-i18n="ped_24">! Ce n'est pas une anomalie des données : chaque parti majeur a obtenu exactement 1 siège dans la circonscription.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 2: Data Science Indicators Grid: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        
+        <!-- Indicator 1 : Gallagher Index -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg mb-3 shadow-inner">
+              G
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mb-1" data-i18n="gallagher_title">Indice de Gallagher</h3>
+            <div class="text-xs text-slate-400 font-bold mb-2" data-i18n="gallagher_sub">Distorsion Voix → Sièges</div>
+            <p class="text-xs text-slate-600 leading-relaxed font-normal" data-i18n="gallagher_exp">
+              Mesure la divergence entre le pourcentage de voix obtenu par un parti et son pourcentage de sièges à la Chambre.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-medium">2016 : <strong>7.3%</strong></span>
+            <span class="text-emerald-600 font-extrabold"><span data-i18n="ped_25">2021 : +7.4 pts (hausse)</span></span>
+          </div>
+        </div>
+
+        <!-- Indicator 2 : Pedersen Volatility -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-black text-lg mb-3 shadow-inner">
+              V
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mb-1" data-i18n="pedersen_title">Indice de Pedersen</h3>
+            <div class="text-xs text-slate-400 font-bold mb-2" data-i18n="pedersen_sub">Volatilité Électorale (0 à 1)</div>
+            <p class="text-xs text-slate-600 leading-relaxed font-normal" data-i18n="pedersen_exp">
+              Quantifie la proportion du parlement ou du corps électoral qui a changé d'allégeance politique entre deux scrutins consécutifs.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-medium">2011→16 : <strong>0.19</strong></span>
+            <span class="text-rose-600 font-extrabold"><span data-i18n="ped_26">2016→21 : 0.32 (rupture)</span></span>
+          </div>
+        </div>
+
+        <!-- Indicator 3 : NEP Laakso-Taagepera -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-black text-lg mb-3 shadow-inner">
+              N
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mb-1" data-i18n="nep_title">Nombre Effectif de Partis</h3>
+            <div class="text-xs text-slate-400 font-bold mb-2" data-i18n="nep_sub">Formule de Laakso-Taagepera</div>
+            <p class="text-xs text-slate-600 leading-relaxed font-normal" data-i18n="nep_exp">
+              Calcule la fragmentation réelle du parlement en pondérant les partis selon leur taille respective : 1 / Σ p_i².
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 font-medium">2021 : <strong><span data-i18n="ped_27">5.67 partis</span></strong></span>
+            <span class="text-teal-600 font-extrabold"><span data-i18n="ped_28">2026 : 6.69 (fragmenté)</span></span>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 5 : SIMULATEUR DE SIÈGES ==================== -->
+    <section id="tab-simulator" class="tab-content hidden space-y-6">
+      
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="sim_title">Simulateur Pédagogique d'Attribution des Sièges</h1>
+        <p class="text-xs text-slate-500 mt-0.5" data-i18n="sim_sub">Testez en direct l'impact du mode de calcul : observez comment la règle de 2021 change complètement la répartition par rapport au quotient classique.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Controls Column (lg:col-span-5) -->
+        <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <h2 class="text-xs font-black uppercase tracking-wider text-slate-500" data-i18n="sim_config_title">1. Paramètres de la Circonscription</h2>
+          
+          <!-- Mode Toggle: 2021 vs Classic -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5" data-i18n="sim_rule_mode">Règle de Scrutin :</label>
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button onclick="setSimMode('2021')" id="sim-btn-2021" class="py-2.5 rounded-lg bg-emerald-600 text-white shadow-sm transition">
+                <span data-i18n="ui_13">Réforme 2021 (Inscrits)</span>
+              </button>
+              <button onclick="setSimMode('classic')" id="sim-btn-classic" class="py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                <span data-i18n="ui_14">Classique (Votants)</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 font-medium" id="sim-rule-desc">
+              <span data-i18n="ui_15">Le quotient = Inscrits ÷ Sièges. Aucun seuil électoral.</span>
+            </p>
+          </div>
+
+          <!-- Registered Voters & Seats -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="sim_inscrits">Inscrits totaux :</label>
+              <input type="number" id="sim-input-inscrits" value="100000" step="5000" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" onchange="runSimulation()">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="sim_seats_count">Nombre de sièges :</label>
+              <select id="sim-select-seats" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5" onchange="runSimulation()">
+                <option value="2" data-i18n="ui_16">2 sièges (Petite)</option>
+                <option value="3" selected data-i18n="ui_17">3 sièges (Moyenne)</option>
+                <option value="4" data-i18n="ui_18">4 sièges (Grande)</option>
+                <option value="5" data-i18n="ui_19">5 sièges (Très grande)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Turnout rate -->
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
+              <span data-i18n="sim_turnout">Taux de participation :</span>
+              <span id="sim-turnout-label" class="text-emerald-600 font-black">50 %</span>
+            </div>
+            <input type="range" id="sim-range-turnout" min="20" max="85" value="50" class="w-full accent-emerald-600 cursor-pointer" oninput="updateTurnout(this.value)">
+            <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-medium">
+              <span><span data-i18n="ui_20">20% (Urbain bas)</span></span>
+              <span><span data-i18n="ui_21">50% (Moyenne)</span></span>
+              <span><span data-i18n="ui_22">85% (Sud haut)</span></span>
+            </div>
+          </div>
+
+          <!-- Sliders for parties -->
+          <div class="pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-500 mb-3" data-i18n="sim_votes_shares">2. Part des Voix par Parti (%) :</h3>
+            
+            <div class="space-y-3" id="sim-party-sliders">
+              <!-- Sliders injected here -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Results Column (lg:col-span-7) -->
+        <div class="lg:col-span-7 space-y-4">
+          
+          <!-- Simulation Status Card -->
+          <div class="sawt-ink text-white p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-xs text-slate-400 font-medium" data-i18n="sim_quotient_value">Quotient Électoral Calculé :</div>
+              <div class="text-2xl font-black text-amber-400" id="sim-calc-quotient">33 333 voix</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium" data-i18n="sim_expressed_votes">Voix Exprimées Réelles :</div>
+              <div class="text-xl font-bold text-white" id="sim-calc-expressed">50 000 voix</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium" data-i18n="sim_seats_allocated">Sièges Distribués :</div>
+              <div class="text-xl font-bold text-emerald-400" id="sim-calc-seats-sum">3 / 3</div>
+            </div>
+          </div>
+
+          <!-- Results Table -->
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto -mx-4 sm:mx-0">
+            <h3 class="text-sm font-bold text-slate-900 mb-3" data-i18n="sim_table_title">Tableau d'Attribution des Sièges</h3>
+            
+            <table class="w-full text-xs text-left rtl:text-right min-w-[500px]">
+              <thead class="text-slate-400 uppercase bg-slate-50 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3"><span data-i18n="ui_23">Parti</span></th>
+                  <th class="py-2.5 px-3 text-right rtl:text-left"><span data-i18n="ui_24">Voix</span></th>
+                  <th class="py-2.5 px-3 text-right rtl:text-left">%</th>
+                  <th class="py-2.5 px-3 text-center"><span data-i18n="ui_25">Au Quotient</span></th>
+                  <th class="py-2.5 px-3 text-right rtl:text-left"><span data-i18n="ui_26">Reste</span></th>
+                  <th class="py-2.5 px-3 text-center"><span data-i18n="ui_27">Au Plus Fort Reste</span></th>
+                  <th class="py-2.5 px-3 text-center font-black text-slate-900 bg-slate-100"><span data-i18n="ui_28">Total Sièges</span></th>
+                </tr>
+              </thead>
+              <tbody id="sim-table-body" class="divide-y divide-slate-100">
+                <!-- Dynamically populated simulation rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Explanation box -->
+          <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-xs text-emerald-950 flex items-start gap-3 shadow-sm">
+            <span class="sawt-icon shrink-0" style="background:#DCEFE4;color:#0C6B45" aria-hidden="true"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <div id="sim-pedagogy-verdict" class="leading-relaxed font-medium">
+              <!-- Dynamically explains what just happened -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 6 : MA RÉGION ==================== -->
+    <section id="tab-region" class="tab-content hidden space-y-6">
+      
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="region_focus_title">Ma Région en un Coup d'Œil</h1>
+          <p class="text-xs text-slate-500 mt-0.5" data-i18n="region_focus_sub">Fiche analytique complète, historique électoral et comparaison avec la moyenne nationale.</p>
+        </div>
+
+        <!-- Region Dropdown Selector -->
+        <div class="w-full sm:w-auto">
+          <select id="region-focus-select" class="w-full sm:w-64 text-sm font-bold bg-white border border-slate-300 rounded-xl px-3 py-2 shadow-sm focus:ring-2 focus:ring-emerald-500" onchange="renderRegionFocus(this.value)">
+            <!-- 12 options injected -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Region Dashboard Cards: Responsive grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Region Profile & Cluster (lg:col-span-1) -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider" id="rf-chef-lieu">Chef-lieu : Rabat</span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900" id="rf-name">Rabat - Salé - Kénitra</h2>
+            <div class="text-xs text-slate-400 font-bold mt-0.5" id="rf-name-ar">الرباط - سلا - القنيطرة</div>
+          </div>
+
+          <!-- Participation comparison bar -->
+          <div class="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="text-slate-600" data-i18n="rf_part_2021">Participation (2021) :</span>
+              <span class="font-extrabold text-slate-900" id="rf-turnout">48.2 %</span>
+            </div>
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="text-slate-600" data-i18n="rf_nat_avg">Moyenne nationale :</span>
+              <span class="font-bold text-slate-500">54.0 %</span>
+            </div>
+            <div class="text-xs font-bold" id="rf-diff-badge">
+              <span class="px-2 py-0.5 rounded text-amber-700 bg-amber-100">-5.8 pts sous la moyenne</span>
+            </div>
+          </div>
+
+          <!-- Provinces in this region -->
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="rf_provinces_list">Provinces & Préfectures :</h3>
+            <div id="rf-provinces-pills" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+              <!-- Province pills -->
+            </div>
+          </div>
+
+          <!-- Machine Learning Typology -->
+          <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-xs space-y-1">
+            <div class="font-bold text-indigo-900 flex items-center justify-between">
+              <span data-i18n="rf_cluster_label">Profil K-Means (k=4) :</span>
+              <span id="rf-cluster-tag" class="px-2 py-0.5 rounded text-[10px] font-bold text-white bg-indigo-600">Groupe 3</span>
+            </div>
+            <p class="text-indigo-800 text-[11px] leading-relaxed font-medium" id="rf-cluster-detail">
+              Région à dynamique tripartite équilibrée.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Historic Seats Evolution in this Region (lg:col-span-2) -->
+        <div class="lg:col-span-2 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900" data-i18n="rf_seats_hist">Historique des Sièges dans la Région</h3>
+              <p class="text-xs text-slate-500 font-medium"><span data-i18n="ui_29">Répartition des sièges remportés en 2016, 2021 et projections 2026</span></p>
+            </div>
+          </div>
+
+          <div class="h-64 sm:h-72">
+            <canvas id="chartRegionSeats"></canvas>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2" data-i18n="rf_turnout_hist">Historique de la Participation (%) :</h4>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="p-2 bg-slate-50 rounded-xl">
+                <span class="text-[10px] text-slate-400 block font-bold">2011</span>
+                <span class="text-sm font-black text-slate-800" id="rf-part-2011">47.6%</span>
+              </div>
+              <div class="p-2 bg-slate-50 rounded-xl">
+                <span class="text-[10px] text-slate-400 block font-bold">2016</span>
+                <span class="text-sm font-black text-slate-800" id="rf-part-2016">42.9%</span>
+              </div>
+              <div class="p-2 bg-emerald-50 rounded-xl border border-emerald-200">
+                <span class="text-[10px] text-emerald-600 block font-bold">2021</span>
+                <span class="text-sm font-black text-emerald-800" id="rf-part-2021-box">48.2%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 7 : QUIZ CIVIQUE ==================== -->
+    <section id="tab-projection" class="tab-content hidden space-y-6">
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl text-slate-900" data-i18n="proj_title">Projection des tendances</h1>
+        <p class="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed" data-i18n="proj_method"></p>
+      </div>
+      <div class="sawt-note" role="note" data-i18n="proj_banner">Projection indicative fondée sur peu d'élections, ce n'est pas une prévision</div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
+        <div id="proj-body" class="overflow-x-auto"></div>
+        <p class="text-xs text-slate-500 mt-5 leading-relaxed border-t border-slate-100 pt-4" data-i18n="proj_limits"></p>
+        <p class="sawt-note mt-4" data-i18n="proj_backtest"></p>
+      </div>
+    </section>
+    <section id="tab-quiz" class="tab-content hidden space-y-6">
+      
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="quiz_title">Quiz Civique : Testez vos connaissances électorales</h1>
+        <p class="text-xs text-slate-500 mt-0.5" data-i18n="quiz_sub">Un parcours interactif de 5 questions pour mieux comprendre la Chambre des Représentants et le scrutin marocain.</p>
+      </div>
+
+      <div class="max-w-3xl mx-auto space-y-6">
+        
+        <!-- Score & Progress Card -->
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs text-emerald-200 font-bold" data-i18n="quiz_score_label">Votre score actuel :</div>
+            <div class="text-3xl font-black mt-0.5" id="quiz-score-display">0 / 5</div>
+          </div>
+          <button onclick="resetQuiz()" class="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold backdrop-blur-sm transition flex items-center gap-1.5 shadow-sm">
+            <span data-i18n="quiz_restart">Recommencer</span> 
+          </button>
+        </div>
+
+        <!-- Questions Container -->
+        <div id="quiz-cards-container" class="space-y-4">
+          <!-- Dynamically injected questions -->
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 8 : ESPACE CITOYEN (GRILLE grid-cols-1 md:grid-cols-2 lg:grid-cols-3) ==================== -->
+    <section id="tab-citizen" class="tab-content hidden space-y-6">
+      
+      <div class="pb-2 border-b border-slate-200">
+        <h1 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="citizen_title">Espace Citoyen : S'inscrire & Participer</h1>
+        <p class="text-xs text-slate-500 mt-0.5" data-i18n="citizen_sub">Accès direct aux portails officiels de l'État pour vérifier votre inscription sur les listes électorales et localiser votre bureau de vote.</p>
+      </div>
+
+      <!-- Responsive Grid: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        
+        <!-- Card 1 : Official Portals Box -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-3 mb-3">
+              <div class="p-3 bg-emerald-100 text-emerald-700 rounded-2xl text-xl">
+                🇲🇦
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900" data-i18n="portal_title">Portails Officiels du Royaume</h2>
+                <p class="text-xs text-slate-500 font-medium" data-i18n="portal_sub">Ministère de l'Intérieur</p>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed font-normal mb-3" data-i18n="portal_desc">
+              Pour toute démarche officielle (inscription sur les listes générales, révision annuelle, consultation du bureau de vote) :
+            </p>
+
+            <div class="space-y-2.5">
+              <a href="https://www.listeselectorales.ma" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-slate-900 group-hover:text-emerald-700">listeselectorales.ma</span>
+                  <span class="text-xs text-slate-400 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="portal_link_1">Vérification et demandes d'inscription en ligne.</p>
+              </a>
+
+              <a href="https://www.elections.ma" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-slate-900 group-hover:text-emerald-700">elections.ma</span>
+                  <span class="text-xs text-slate-400 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition">↗</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="portal_link_2">Textes de lois et communiqués officiels.</p>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 : Civic Rights & Constitution -->
+        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="sawt-icon" style="width:44px;height:44px;border-radius:14px">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="civic_rights_title">Vos Droits et Devoirs Civiques</h2>
+              <p class="text-xs text-slate-500 font-medium" data-i18n="civic_rights_sub">Constitution marocaine de 2011</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 text-xs text-slate-600">
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <strong class="text-slate-900 block mb-0.5" data-i18n="art_30_title">Article 30 de la Constitution :</strong>
+              <span class="font-normal leading-relaxed" data-i18n="art_30_text">Sont électeurs et éligibles tous les citoyennes et les citoyens majeurs jouissant de leurs droits civils et politiques. Le vote est un droit personnel et un devoir national.</span>
+            </div>
+
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <strong class="text-slate-900 block mb-0.5" data-i18n="art_19_title">Article 19 (Parité) :</strong>
+              <span class="font-normal leading-relaxed" data-i18n="art_19_text">L'homme et la femme jouissent, à égalité, des droits et libertés civils et politiques. L'État œuvre à la réalisation de la parité.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 : Neutrality Commitment & Ethics -->
+        <div class="sawt-ink text-white p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-[0.14em] mb-2" style="color:#F3E6C4">
+              <span data-i18n="ui_30">Éthique & Neutralité</span>
+            </div>
+            <h3 class="text-sm font-bold text-white mb-2"><span data-i18n="ui_31">Non-partisanisme strict</span></h3>
+            <p class="text-xs text-slate-300 leading-relaxed font-normal">
+              <span data-i18n="ui_32">Cette application n'est affiliée à aucun parti politique ni candidat. Sa mission est d'éclairer le fonctionnement démocratique, de rendre la donnée accessible à tous et de promouvoir une citoyenneté éclairée et active.
+            </span></p>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-800 text-[11px] text-slate-400">
+            <span data-i18n="ui_33">Données officielles : Ministère de l'Intérieur du Royaume du Maroc.</span>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="text-slate-400 text-xs py-10 mt-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5">
+      <div class="flex items-center space-x-3 rtl:space-x-reverse">
+        <img src="assets/icons/logo-sawt.png" alt="Sawt" width="36" height="36" class="w-9 h-9 rounded-lg" />
+        <div>
+          <div class="sawt-display text-lg text-white">Sawt صوت</div>
+          <div class="text-[11px] text-slate-400 font-medium"><span data-i18n="footer_tag">Plateforme civique non partisane · Données officielles</span></div>
+          <div class="text-[11px] text-slate-500 mt-1" data-i18n="footer_note"></div>
+        </div>
+      </div>
+      <div class="text-center md:text-right rtl:md:text-left text-slate-500 text-[11px] font-medium leading-relaxed">
+        <span data-i18n="ui_34">Données : Ministère de l'Intérieur & géométries geoBoundaries / WKT.</span><br>
+        <span data-i18n="ui_35">Application non partisane à visée civique et pédagogique. PWA 100% hors-ligne.</span>
+      </div>
+    </div>
+  </footer>
+
+  <nav id="bottom-nav" class="md:hidden" aria-label="Navigation"><button onclick="switchTab('dashboard')" class="nav-tab" data-tab="dashboard" aria-label="dashboard"><svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span data-i18n="tab_dashboard"></span></button><button onclick="switchTab('map')" class="nav-tab" data-tab="map" aria-label="map"><svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg><span data-i18n="tab_map"></span></button><button onclick="switchTab('evolution')" class="nav-tab" data-tab="evolution" aria-label="evolution"><svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span data-i18n="tab_evolution"></span></button><button onclick="switchTab('projection')" class="nav-tab" data-tab="projection" aria-label="projection"><svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-i18n="tab_projection"></span></button><button onclick="switchTab('simulator')" class="nav-tab" data-tab="simulator" aria-label="simulator"><svg class="lu" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/></svg><span data-i18n="tab_simulator"></span></button></nav>
+<!-- Scripts -->
+  <script src="data.js"></script>
+  <script src="projection.js"></script>
+  <script src="lang.js"></script>
+  <script src="app.js"></script>
+  <script src="chatbot.js"></script>
+</body>
+</html>

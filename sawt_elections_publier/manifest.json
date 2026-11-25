@@ -1,0 +1,39 @@
+{
+  "name": "Sawt (صوت) — Plateforme Civique Électorale",
+  "short_name": "Sawt",
+  "description": "Plateforme Civique & Analytique des Élections Législatives Marocaines (2011 - 2026). Données et simulateur 100% hors-ligne.",
+  "start_url": "./index.html",
+  "id": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1220",
+  "theme_color": "#0B1220",
+  "orientation": "any",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": [
+    "education",
+    "government",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
